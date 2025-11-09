@@ -1,0 +1,31 @@
+substitutions:
+  _TAG: latest   # default tag if not provided
+  _REGION: us-central1  # default region
+  _SERVICE_NAME: zlavox-sales-agent  # service name
+steps:
+- name: 'gcr.io/cloud-builders/docker'
+  args: ['build', '-t', 'gcr.io/$PROJECT_ID/${_SERVICE_NAME}:${_TAG}', '.']
+- name: 'gcr.io/cloud-builders/docker'
+  args: ['push', 'gcr.io/$PROJECT_ID/${_SERVICE_NAME}:${_TAG}']
+- name: 'gcr.io/cloud-builders/gcloud'
+  entrypoint: 'bash'
+  args:
+    - '-c'
+    - |
+      gcloud run deploy ${_SERVICE_NAME} \
+        --image gcr.io/$PROJECT_ID/${_SERVICE_NAME}:${_TAG} \
+        --region ${_REGION} \
+        --platform managed \
+        --allow-unauthenticated \
+        --cpu 1 \
+        --memory 512Mi \
+        --min-instances 0 \
+        --max-instances 2 \
+        --port 8080 \
+        --concurrency 80 \
+        --timeout 300 \
+        --quiet
+images:
+- 'gcr.io/$PROJECT_ID/${_SERVICE_NAME}:${_TAG}'
+
+
